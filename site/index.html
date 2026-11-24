@@ -258,7 +258,7 @@ button{font:inherit;color:inherit}
 .ep-open:hover .ep-title{color:var(--teal)}
 .ep-body{display:grid;gap:4px;align-content:start;padding:10px 12px 12px}
 .ep-title{font-size:1rem;line-height:1.45;font-weight:500}
-.ep-desc{font-size:.86rem;line-height:1.6;color:var(--ink-soft)}
+.ep-desc{font-size:.86rem;line-height:1.6;color:var(--ink-soft);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .ep-img .noimg,.epd-art .noimg{width:60%;margin:20% auto;height:auto;object-fit:contain}
 dialog.epd{border:0;padding:0;background:var(--panel);width:min(920px,calc(100vw - 32px));max-height:calc(100vh - 32px);border-radius:4px;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog.epd::backdrop{background:rgba(26,34,40,.75)}
@@ -270,6 +270,7 @@ dialog.epd .epd-close:hover{background:var(--teal);border-color:var(--teal)}
 .epd-info{padding:clamp(18px,3vw,34px);display:grid;gap:12px;align-content:center}
 .epd-info h2{font-size:var(--step-2)}
 .epd-info p{margin:0}
+.epd-desc{white-space:pre-line;text-wrap:pretty}
 .epd-info audio{width:100%}
 dialog.epd.has-gal{width:min(1000px,calc(100vw - 32px))}
 .epd.has-gal .epd-in{grid-template-columns:minmax(0,1fr)}
@@ -858,7 +859,7 @@ function openEp(i){
     art.onclick=img?()=>{LB_SETS.ep=[{src:img,zh:title,en:title}];lbSet="ep";lbI=0;showLB();lb.showModal();}:null;
   }
   d.querySelector(".epd-info").innerHTML=`<p class="ep-meta">${date} · ${Math.max(1,Math.round(dur/60))} ${esc(t("min"))}</p>
-    <h2 id="epdTitle">${esc(title)}</h2>${desc?`<p>${esc(desc)}</p>`:""}
+    <h2 id="epdTitle">${esc(title)}</h2>${desc?`<p class="epd-desc">${esc(desc)}</p>`:""}
     <audio controls controlsList="nodownload" preload="none" src="${audio}"></audio>
     <p class="epd-note" hidden>${esc(t("audioNote"))}</p>
     <div class="btns"><a class="btn" href="https://open.firstory.fm/story/${story}/platforms" target="_blank" rel="noopener">${ICONS.pod} ${esc(t("platforms"))}</a>

@@ -54,14 +54,27 @@ def fetch_rss():
 
 
 def clean_desc(raw):
-    text = re.sub(r"<[^>]+>", " ", raw or "")
-    text = html.unescape(text)
+    """Episode text for the site: full story introduction with its line breaks,
+    without promo blocks, links, sponsor notes or the social-media footer."""
+    text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>", "\n", raw or "")
+    text = re.sub(r"<[^>]+>", "", text)
+    text = html.unescape(text).replace("\xa0", " ")
     # drop sponsor blocks that end with "—— 以上為 … 廣告 ——"
     text = re.sub(r"^.*?以上為[^—]*廣告\s*——\s*", "", text, flags=re.S)
-    text = re.split(r"✨|📺|☕|村莊FB|故事插畫|插畫連結|Powered by|YouTube版本|《動物村莊", text)[0]
+    # drop a promo block at the top (e.g. 桌曆預購) that ends with a line of dashes
+    m = re.search(r"[—―－-]{6,}", text)
+    if m and re.search(r"預購|廣告|贊助|團購|優惠|開跑", text[:m.start()]):
+        text = text[m.end():]
+    # cut at the first link/footer marker (one right at the very start is a heading, not the footer)
+    for m in re.finditer(r"✨|📺|☕|村莊FB|故事插畫|插畫連結|Powered by|YouTube版本|YouTube影片版|《動物村莊", text):
+        if text[:m.start()].strip():
+            text = text[:m.start()]
+            break
     text = re.sub(r"https?://\S+", "", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text[:160]
+    text = re.sub(r"📖\s*本集故事介紹\s*[:：]\s*", "", text)
+    lines = [re.sub(r"[ \t\u3000]+", " ", ln).strip() for ln in text.split("\n")]
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return text
 
 
 YT_FEED = "https://www.youtube.com/feeds/videos.xml?channel_id=UC4ErmW38TjVICSTMydcmmJw"
