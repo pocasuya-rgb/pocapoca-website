@@ -416,6 +416,108 @@ def write_calendar():
     return cal
 
 
+WALL_DIR = os.path.join(ROOT, "桌布")
+WALL_PAGE = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<title>__TITLE__｜Pocapoca 故事村</title>
+<link rel="icon" href="/img/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{--sea:#4f86ab;--panel:#f2f4f3;--paper:#fff;--sky:#f7f0a9;--ribbon:#776d66;--ribbon-fold:#57332d;--ink:#4b463e;--ink-soft:#7b746a;--teal:#3e7a7d;--cream:#f6f1e4;--line:#cfd5d1}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);line-height:1.7;
+ background-color:var(--sea);background-image:radial-gradient(1200px 600px at 20% 10%,#5e93b6 0,transparent 60%),radial-gradient(900px 500px at 90% 80%,#3d6f93 0,transparent 60%);
+ background-attachment:fixed;padding:28px 16px 48px}
+.card{max-width:880px;margin:0 auto;background:var(--panel);border-radius:6px;overflow:hidden;box-shadow:0 18px 40px rgba(20,40,60,.25)}
+.sky{background:var(--sky);padding:22px 24px 16px;text-align:center;border-bottom:2px dashed rgba(119,109,102,.35)}
+.sky small{display:block;color:var(--ink-soft);letter-spacing:.12em;font-size:.8rem}
+h1{margin:4px 0 0;font-size:1.6rem;line-height:1.35}
+.body{padding:22px clamp(16px,4vw,36px) 30px}
+.intro{margin:0 auto 22px;max-width:36em;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;align-items:start}
+.item{background:var(--paper);border-radius:12px;padding:12px;box-shadow:0 2px 0 var(--line);display:grid;gap:10px;justify-items:center;text-align:center}
+.item img{width:100%;height:auto;border-radius:8px;display:block;background:var(--cream)}
+.item.phone img{max-width:180px}
+.item b{font-size:1.05rem}
+.item small{color:var(--ink-soft);font-size:.82rem;margin-top:-8px}
+.go{display:inline-block;text-decoration:none;background:var(--ribbon);color:var(--cream);border-radius:999px;padding:8px 26px;font-weight:700;box-shadow:0 3px 0 var(--ribbon-fold)}
+.go:hover{background:#6a615a}
+.tips{margin:26px auto 0;max-width:40em;font-size:.9rem;color:var(--ink-soft)}
+.tips b{color:var(--ink)}
+.foot{text-align:center;margin-top:22px;font-size:.85rem}
+.foot a{color:var(--teal)}
+</style></head><body>
+<main class="card">
+<div class="sky"><small>POCAPOCA STORY VILLAGE</small><h1>__TITLE__</h1></div>
+<div class="body">
+<p class="intro">__INTRO__</p>
+<div class="grid">__ITEMS__</div>
+<div class="tips">
+<p><b>iPhone、iPad：</b>按下「下載」後，長按圖片，選「加入照片」，再到「設定 → 背景圖片」更換。</p>
+<p><b>Android：</b>按下「下載」後，到相簿找到圖片，選「設為桌布」。</p>
+<p><b>電腦：</b>下載後在圖片上按右鍵，選「設為桌面背景」。</p>
+<p>這些桌布是送給桌曆讀者的小禮物，請自己使用就好，不要轉傳或公開分享喔，謝謝你！</p>
+</div>
+<p class="foot"><a href="/">← 回到 Pocapoca 故事村</a></p>
+</div></main></body></html>
+"""
+
+
+def write_wallpapers():
+    """Hidden wallpaper page for calendar buyers: images from 桌布/, settings from 桌布/設定.txt.
+    Only reachable by its own address (not linked, not in the sitemap, noindex)."""
+    path = os.path.join(WALL_DIR, "設定.txt")
+    if not os.path.exists(path):
+        return
+    conf = {}
+    with open(path, encoding="utf-8-sig") as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith("//"):
+                continue
+            m = re.match(r"^([^：:]+)[：:]\s*(.*)$", line)
+            if m:
+                conf[m.group(1).strip()] = m.group(2).strip()
+    code = conf.get("網址代碼", "")
+    if conf.get("開放", "是") not in ("是", "開放", "yes", "Yes") or not re.fullmatch(r"[A-Za-z0-9_-]{6,}", code):
+        print("Wallpapers: off")
+        return
+    from PIL import Image, ImageOps
+    dst = os.path.join(OUT, code)
+    os.makedirs(dst, exist_ok=True)
+    files = sorted(f for f in os.listdir(WALL_DIR) if f.lower().endswith(IMG_EXT) and not f.startswith("."))
+    kinds = {"phone": "手機", "square": "平板・方形", "wide": "電腦"}
+    order = {"phone": 0, "square": 1, "wide": 2}
+    items = []
+    for i, f in enumerate(files, 1):
+        try:
+            src = os.path.join(WALL_DIR, f)
+            im = ImageOps.exif_transpose(Image.open(src))
+            w, h = im.size
+            kind = "phone" if h / w > 1.3 else ("wide" if w / h > 1.3 else "square")
+            ext = os.path.splitext(f)[1].lower()
+            name = f"pocapoca-{kind}-{i:02d}{ext}"
+            shutil.copy(src, os.path.join(dst, name))          # full size for download
+            t = to_srgb(im)
+            t.thumbnail((640, 640), Image.LANCZOS)
+            t.save(os.path.join(dst, f"preview-{i:02d}.jpg"), quality=80, optimize=True)
+            items.append((order[kind], kind, name, f"preview-{i:02d}.jpg", w, h))
+        except Exception as exc:
+            print(f"  ! skipped 桌布/{f}: {exc}", file=sys.stderr)
+    items.sort()
+    cards = "".join(
+        f'<div class="item {k}"><img src="{p}" alt="{kinds[k]}桌布" loading="lazy" width="{w}" height="{h}">'
+        f'<b>{kinds[k]}</b><small>{w} × {h}</small>'
+        f'<a class="go" href="{n}" download="{n}">下載</a></div>'
+        for _, k, n, p, w, h in items)
+    title = conf.get("標題", "桌曆限定桌布")
+    page = (WALL_PAGE.replace("__TITLE__", html.escape(title))
+            .replace("__INTRO__", html.escape(conf.get("說明", ""))).replace("__ITEMS__", cards))
+    write_page(code, page)
+    print(f"Wallpapers: {len(items)} images at /{code}/")
+
+
 def episode_hash(e):
     m = re.match(r"^EP\s*0*(\d+)", e["title"], re.I)
     return "#ep" + m.group(1) if m else "#ep" + e["date"].replace("-", "")
@@ -430,6 +532,7 @@ def main():
 
     write_about()
     cal = write_calendar()
+    write_wallpapers()
     eps = parse_rss(fetch_rss(), overrides)
     rows, redirects = [], {}
     for e in eps:
