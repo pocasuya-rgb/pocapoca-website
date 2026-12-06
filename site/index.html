@@ -271,6 +271,7 @@ dialog.epd .epd-close:hover{background:var(--teal);border-color:var(--teal)}
 .epd-info h2{font-size:var(--step-2)}
 .epd-info p{margin:0}
 .epd-desc{white-space:pre-line;text-wrap:pretty}
+.epd-desc a{overflow-wrap:anywhere}
 .epd-info audio{width:100%}
 dialog.epd.has-gal{width:min(1000px,calc(100vw - 32px))}
 .epd.has-gal .epd-in{grid-template-columns:minmax(0,1fr)}
@@ -612,6 +613,10 @@ let lang="zh";
 try{const s=localStorage.getItem("poca-lang");if(s==="en"||s==="zh")lang=s;}catch(e){}
 const t=k=>T[lang][k];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* links in an episode's description: clickable in the episode window, left out of the short card text */
+const URL_RE=/https?:\/\/[^\s<]*[^\s<.,，。、）)」』!?！？]/g;
+const linkify=s=>esc(s).replace(URL_RE,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,"")}</a>`);
+const noUrls=s=>String(s).replace(/https?:\/\/\S+/g,"").replace(/[ \t]+\n/g,"\n").replace(/\n{2,}/g,"\n").trim();
 const stripExt=f=>f.replace(/\.[^.]+$/,"");
 const RIB='<svg aria-hidden="true"><use href="#rib"/></svg>';
 const st=(en,zh,tag="h2",id="")=>`<${tag} class="stitle"${id?` id="${id}"`:""}><span class="en">${en}</span><span class="zh">${zh}</span></${tag}>`;
@@ -774,7 +779,7 @@ function epCard({e,i}){
     <span class="ep-img${img?"":" none"}">${pic}<span class="ep-play" aria-hidden="true"></span></span>
     <span class="ep-body"><span class="ep-title">${esc(title)}</span>
     <span class="ep-meta">${date} · ${Math.max(1,Math.round(dur/60))} ${esc(t("min"))}</span>
-    ${desc?`<span class="ep-desc">${esc(desc)}</span>`:""}</span></button></article>`;
+    ${desc?`<span class="ep-desc">${esc(noUrls(desc))}</span>`:""}</span></button></article>`;
 }
 function podGrid(){
   if(!EPS_LOADED) return `<p class="pod-count">…</p>`;
@@ -859,7 +864,7 @@ function openEp(i){
     art.onclick=img?()=>{LB_SETS.ep=[{src:img,zh:title,en:title}];lbSet="ep";lbI=0;showLB();lb.showModal();}:null;
   }
   d.querySelector(".epd-info").innerHTML=`<p class="ep-meta">${date} · ${Math.max(1,Math.round(dur/60))} ${esc(t("min"))}</p>
-    <h2 id="epdTitle">${esc(title)}</h2>${desc?`<p class="epd-desc">${esc(desc)}</p>`:""}
+    <h2 id="epdTitle">${esc(title)}</h2>${desc?`<p class="epd-desc">${linkify(desc)}</p>`:""}
     <audio controls controlsList="nodownload" preload="none" src="${audio}"></audio>
     <p class="epd-note" hidden>${esc(t("audioNote"))}</p>
     <div class="btns"><a class="btn" href="https://open.firstory.fm/story/${story}/platforms" target="_blank" rel="noopener">${ICONS.pod} ${esc(t("platforms"))}</a>

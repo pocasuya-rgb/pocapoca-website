@@ -55,8 +55,12 @@ def fetch_rss():
 
 def clean_desc(raw):
     """Episode text for the site: full story introduction with its line breaks,
-    without promo blocks, links, sponsor notes or the social-media footer."""
-    text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>", "\n", raw or "")
+    links kept (the site makes them clickable); without old promo blocks, sponsor notes or the social-media footer."""
+    def _a(m):   # keep the address of a link: "博客來 <a href=X>X</a>" -> "博客來 X"
+        href, inner = m.group(1), re.sub(r"<[^>]+>", "", m.group(2)).strip()
+        return href if (not inner or inner in href or href in inner) else f"{inner} {href}"
+    text = re.sub(r'(?is)<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', _a, raw or "")
+    text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>", "\n", text)
     text = re.sub(r"<[^>]+>", "", text)
     text = html.unescape(text).replace("\xa0", " ")
     # drop sponsor blocks that end with "—— 以上為 … 廣告 ——"
@@ -70,7 +74,6 @@ def clean_desc(raw):
         if text[:m.start()].strip():
             text = text[:m.start()]
             break
-    text = re.sub(r"https?://\S+", "", text)
     text = re.sub(r"📖\s*本集故事介紹\s*[:：]\s*", "", text)
     lines = [re.sub(r"[ \t\u3000]+", " ", ln).strip() for ln in text.split("\n")]
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
