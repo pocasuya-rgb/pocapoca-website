@@ -278,14 +278,15 @@ function wrapLines(ctx,text,maxW){const out=[];let line="";for(const ch of text)
     if(/^[，。、！？；：」』）]$/.test(ch)){out.push(t);line="";continue;}   /* keep closing punctuation on the line it ends */
     out.push(line);line=ch;}else line=t;}if(line)out.push(line);return out;}
 function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+const TAPE_WHITE="data:image/png;base64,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";
 async function drawCard(k,sk){
   const r=R[k], W=1080, H=1920, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const c=cv.getContext("2d");
   const ZH='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif', EN='"Amatic SC",sans-serif';
   try{await Promise.all([document.fonts.load(`700 40px ${ZH}`,"你是哪位村民"),document.fonts.load(`400 40px ${ZH}`,"你"),document.fonts.load(`700 40px ${EN}`,"Pocapoca No.")]);}catch(_){}
-  const [por,paper,tape,sea]=await Promise.all([loadImg(IMG[k]),loadImg(cssUrl(".zukan","backgroundImage")).catch(()=>null),loadImg(cssUrl(".zk-pic .tape","backgroundImage")).catch(()=>null),loadImg(cssUrl("body","backgroundImage")).catch(()=>null)]);
+  const [por,paper,tape,sea]=await Promise.all([loadImg(IMG[k]),loadImg(cssUrl(".zukan","backgroundImage")).catch(()=>null),loadImg(TAPE_WHITE).catch(()=>null),loadImg(cssUrl("body","backgroundImage")).catch(()=>null)]);
   /* background */
   c.fillStyle="#4f86ab"; c.fillRect(0,0,W,H);
-  if(sea){c.save(); const sc=1600/sea.width*1.4; c.scale(sc,sc); c.fillStyle=c.createPattern(sea,"repeat"); c.fillRect(0,0,W/sc,H/sc); c.restore();}
+  if(sea){const tw=1600*1.4, th=tw*sea.height/sea.width; for(let y=0;y<H;y+=th)for(let x=0;x<W;x+=tw)c.drawImage(sea,x,y,tw,th);}
   const strip=await loadImg(cssUrl("#app .sky","backgroundImage")).catch(()=>null);
   if(strip){c.save(); c.shadowColor="rgba(20,40,60,.3)"; c.shadowBlur=12; c.shadowOffsetY=6; c.drawImage(strip,30,34,W-60,176); c.restore();}
   else{c.fillStyle="#f7f0a9"; c.fillRect(0,0,W,200);}
@@ -306,7 +307,7 @@ async function drawCard(k,sk){
   const ch=L.ch;
   c.save(); c.shadowColor="rgba(20,40,60,.18)"; c.shadowBlur=30; c.shadowOffsetY=10; rrect(c,cx,cy,cw,ch,22); c.fillStyle="#fff"; c.fill(); c.restore();
   c.save(); rrect(c,cx,cy,cw,ch,22); c.clip();
-  if(paper){c.fillStyle="#ebe7e6"; c.fillRect(cx,cy,cw,ch); const p=c.createPattern(paper,"repeat"), sc=1.4; p.setTransform(new DOMMatrix([sc,0,0,sc,cx,cy])); c.fillStyle=p; c.fillRect(cx,cy,cw,ch);}
+  c.fillStyle="#ebe7e6"; c.fillRect(cx,cy,cw,ch); if(paper){const tw=paper.width*1.4, th=paper.height*1.4; for(let y=cy;y<cy+ch;y+=th)for(let x=cx;x<cx+cw;x+=tw)c.drawImage(paper,x,y,tw,th);}
   c.fillStyle="#6e5a66"; c.fillRect(cx,cy,cw,96);
   c.fillStyle="#f6f1e4"; c.textAlign="left"; c.font=`700 36px ${ZH}`; c.fillText("Pocapoca 村民圖鑑",cx+40,cy+50);
   c.textAlign="right"; c.font=`700 68px ${EN}`; c.fillText("No."+String(Object.keys(R).indexOf(k)+1).padStart(3,"0"),cx+cw-40,cy+50);
@@ -315,7 +316,7 @@ async function drawCard(k,sk){
   const {pw,ph,py}=L, px=W/2;
   c.save(); c.translate(px,py); c.rotate(-2*Math.PI/180); c.shadowColor="rgba(20,40,60,.25)"; c.shadowBlur=24; c.shadowOffsetY=8;
   c.drawImage(por,-pw/2,-ph/2,pw,ph); c.restore();
-  if(tape){c.save(); c.translate(px,py-ph/2-4); c.rotate(-4*Math.PI/180); c.globalAlpha=.5; c.filter="grayscale(1) brightness(1.8)"; const tw=pw*.46, th=tw*tape.height/tape.width; c.drawImage(tape,-tw/2,-th/2,tw,th); c.restore();}
+  if(tape){c.save(); c.translate(px,py-ph/2-4); c.rotate(-4*Math.PI/180); const tw=pw*.46, th=tw*tape.height/tape.width; c.drawImage(tape,-tw/2,-th/2,tw,th); c.restore();}
   /* name, tag, facts, description */
   c.textAlign="center"; c.fillStyle="#5b4a3e"; c.font=`700 84px ${ZH}`; c.fillText(r.name,W/2,L.nameY);
   let tagFont=38; c.font=`700 ${tagFont}px ${ZH}`; while(c.measureText(r.tag).width>cw-120&&tagFont>26){tagFont-=2;c.font=`700 ${tagFont}px ${ZH}`;}
@@ -359,7 +360,7 @@ async function saveCard(k,sk,btn){
     btn.textContent=label;
   }catch(err){console.error(err);btn.textContent="製作失敗，再試一次";btn._card=null;
     /* show the browser's own reason in small print, so a screenshot tells us what went wrong */
-    let info=btn.parentNode.querySelector(".saveerr"); if(!info){info=document.createElement("small");info.className="saveerr";btn.parentNode.after(info);}
+    let info=btn.parentNode.nextElementSibling; if(!info||!info.classList.contains("saveerr")){info=document.createElement("small");info.className="saveerr";btn.parentNode.after(info);}
     info.textContent=`（${err&&err.name||"Error"}: ${err&&err.message||err}）`;}
   finally{btn.disabled=false;}
 }
