@@ -133,6 +133,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
 #app.is-res .zk-info .tag{background:#f1d8c8;color:#6a4434}   /* soft peach label, same family as the terracotta header */
 #app.is-res .others{border-top-color:rgba(246,241,228,.35)}
 /* saved-image preview (shown when the browser can't save the file directly) */
+.saveerr{display:block;width:100%;text-align:center;font-size:.72rem;color:#e3edf3;opacity:.85;word-break:break-all}
 .imgdlg{position:fixed;inset:0;z-index:50;background:rgba(20,35,50,.72);display:grid;place-items:center;padding:16px}
 .imgdlg figure{margin:0;display:grid;gap:10px;justify-items:center;max-height:100%}
 .imgdlg img{max-width:min(92vw,420px);max-height:78vh;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -329,20 +330,37 @@ async function drawCard(k,sk){
   c.fillStyle="#e3edf3"; c.font=`500 32px ${ZH}`; c.fillText("pocapocastoryvillage.com/quiz　｜　Poca村長的故事時間",W/2,H-80);
   return cv;
 }
+/* older Safari (iOS 15 and earlier) has no roundRect on canvas */
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);
+  this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
+/* the picture is drawn as soon as the result shows, so the tap on "save" can open the phone's share sheet at once
+   (iPhone only allows sharing right after a tap; drawing first would use that moment up) */
+function prepCard(k,sk){return drawCard(k,sk).then(cv=>new Promise((ok,no)=>{let done=false;
+  try{cv.toBlob(bl=>{done=true;bl?ok({blob:bl,url:cv.toDataURL("image/png")}):no(new Error("toBlob"));},"image/png");}catch(e){no(e);}
+  setTimeout(()=>{if(!done)ok({blob:null,url:cv.toDataURL("image/png")});},4000);}));}
 async function saveCard(k,sk,btn){
-  const label=btn.textContent; btn.textContent="製作中…"; btn.disabled=true;
+  const label=btn.textContent; btn.disabled=true;
   try{
-    const cv=await drawCard(k,sk), blob=await new Promise(ok=>cv.toBlob(ok,"image/png")), name=`Pocapoca村民-${R[k].name}.png`;
+    if(!btn._card) btn._card=prepCard(k,sk);
+    let ready=false; btn._card.then(()=>ready=true,()=>{}); await Promise.resolve();
+    if(!ready) btn.textContent="製作中…";
+    const {blob,url}=await btn._card, name=`Pocapoca村民-${R[k].name}.png`;
     try{gtag("event","save_image",{item_id:k});}catch(_){}
-    const file=new File([blob],name,{type:"image/png"});
-    if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file]});btn.textContent=label;return;}catch(err){if(err.name==="AbortError"){btn.textContent=label;return;}}}
-    const url=URL.createObjectURL(blob), dlg=document.createElement("div"); dlg.className="imgdlg";
-    dlg.innerHTML=`<figure><img src="${url}" alt="${esc(R[k].name)}的結果圖"><figcaption>手機可以長按圖片儲存</figcaption><div class="row"><a href="${url}" download="${esc(name)}">下載圖片</a><button type="button">關閉</button></div></figure>`;
-    dlg.onclick=e=>{if(e.target===dlg||e.target.tagName==="BUTTON"){dlg.remove();URL.revokeObjectURL(url);}};
+    if(blob&&matchMedia("(pointer:coarse)").matches&&navigator.canShare){
+      const file=new File([blob],name,{type:"image/png"});
+      if(navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file]});btn.textContent=label;return;}
+        catch(err){if(err.name==="AbortError"){btn.textContent=label;return;}}   /* not allowed etc. → show the picture instead */
+      }}
+    const dlg=document.createElement("div"); dlg.className="imgdlg";
+    dlg.innerHTML=`<figure><img src="${url}" alt="${esc(R[k].name)}的結果圖"><figcaption>手機請長按圖片，選「儲存影像」或「加入照片」</figcaption><div class="row"><a href="${url}" download="${esc(name)}">下載圖片</a><button type="button">關閉</button></div></figure>`;
+    dlg.onclick=e=>{if(e.target===dlg||e.target.tagName==="BUTTON")dlg.remove();};
     document.body.appendChild(dlg);
     btn.textContent=label;
-  }catch(err){console.error(err);btn.textContent="製作失敗，再試一次";}
+  }catch(err){console.error(err);btn.textContent="製作失敗，再試一次";btn._card=null;
+    /* show the browser's own reason in small print, so a screenshot tells us what went wrong */
+    let info=btn.parentNode.querySelector(".saveerr"); if(!info){info=document.createElement("small");info.className="saveerr";btn.parentNode.after(info);}
+    info.textContent=`（${err&&err.name||"Error"}: ${err&&err.message||err}）`;}
   finally{btn.disabled=false;}
 }
 function result(rank,back){
@@ -374,7 +392,9 @@ function result(rank,back){
     <div class="acts"><button class="go" id="again">再測一次</button><button class="ghost" id="saveimg">保存圖片</button><button class="ghost" id="share">分享結果</button></div>
     <div class="others"><h3>看看其他村民</h3><div class="ogrid">${Object.keys(R).filter(x=>x!==k).map(x=>`<button class="oth" data-k="${x}"><img src="${IMG[x]}" alt=""><span>${esc(R[x].name)}</span></button>`).join("")}</div></div></div>`;
   fitTag();
-  document.getElementById("saveimg").onclick=e=>saveCard(k,sk&&!back?sk:null,e.target);
+  { const sb=document.getElementById("saveimg"), skk=sk&&!back?sk:null;
+    sb.onclick=()=>saveCard(k,skk,sb);
+    setTimeout(()=>{if(!sb._card){sb._card=prepCard(k,skk);sb._card.catch(()=>{sb._card=null;});}},600); }
   document.getElementById("again").onclick=intro;
   app.querySelector(".ogrid").onclick=e=>{const b=e.target.closest("[data-k]");if(b)result([{k:b.dataset.k,v:1}],back||rank);};
   const skb=document.getElementById("sk"); if(skb)skb.onclick=()=>result([{k:sk,v:1}],rank);
