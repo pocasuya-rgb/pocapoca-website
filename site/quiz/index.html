@@ -178,7 +178,7 @@ const epHref=e=>SITE+"#ep"+({"EP24上":"20210630","EP24下":"24"}[e]||e.match(/\
 const epRow=(e,t)=>`<a class="rec" href="${epHref(e)}" target="_blank" rel="noopener"><span class="play" aria-hidden="true"></span><div>${esc(t)}<small>${esc(e.replace(/^EP(\d+)(上|下)$/,"EP$1"))}・Poca村長的故事時間</small></div></a>`;
 const face=k=>IMG[k]?`<img class="portrait" src="${IMG[k]}" alt="${esc(R[k].name)}">`:`<div class="ph" role="img" aria-label="${esc(R[k].name)}"><div>${R[k].ph||"？"}<small>插畫待補</small></div></div>`;
 /* where each villager's polaroid sits: landscape [x%,y%,tilt] and portrait [x%,y%,tilt] (portrait follows Poca's sketch) */
-const POS={kappa:[12,9,-14,7,33,-12],dad:[33,6,9,93,34,-6],mom:[52,3,-6,91,9,9],geoffrey:[73,3,12,63,97,0],fuka:[90,10,-9,5,88,0],maya:[6,38,11,72,79,7],robin:[21,31,-17,95,84,0],dicky:[7,86,-7,6,52,12],lina:[22,63,14,29,15,-6],pochi:[94,36,-12,94,58,4],jessie:[79,29,16,22,80,-3],coal:[91,65,8,84,95,-14],lily:[78,62,-15,70,14,-12],ant:[25,95,10,26,96,-6],dada:[42,96,-11,50,5,2],rita:[71,94,-8,47,86,0],maryland:[92,95,13,8,8,8]};
+const POS={kappa:[12,9,-14,7,33,-12],dad:[33,6,9,93,34,-6],mom:[52,3,-6,91,9,9],geoffrey:[73,3,12,63,97,0],fuka:[90,10,-9,5,88,0],maya:[6,38,11,72,83,7],robin:[21,31,-17,95,84,0],dicky:[7,86,-7,6,52,12],lina:[22,63,14,29,15,-6],pochi:[94,36,-12,94,58,4],jessie:[79,29,16,22,84,-3],coal:[91,65,8,84,95,-14],lily:[78,62,-15,70,14,-12],ant:[25,95,10,26,96,-6],dada:[42,96,-11,50,5,2],rita:[71,94,-8,47,86,0],maryland:[92,95,13,8,8,8]};
 function jitterText(t,cls){return [...t].map((c,n)=>`<span class="ch" style="--a:jit${(n*7+cls)%3};--d:-${((n*0.37+cls*0.21)%1.3).toFixed(2)}s">${esc(c)}</span>`).join("");}
 
 function intro(){
